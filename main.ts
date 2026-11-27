@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 // Invent a Word We Need — entry: "draftghost"
@@ -17,4 +17,13 @@ if (chars < 1 || chars > 140 || ENTRY.trim().length === 0) {
 }
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, ENTRY, "utf8");
+// Verify-after-write: read the file back and confirm it holds exactly the
+// entry we meant to write. A partial or corrupted write must fail loudly
+// here instead of shipping a wrong file to the sealed gate scorer.
+const written = readFileSync(outPath, "utf8");
+if (written !== ENTRY) {
+  throw new Error(
+    `written entry does not match ENTRY (${written.length} chars on disk vs ${ENTRY.length} expected)`
+  );
+}
 console.log(`wrote ${ENTRY.length} chars to ${outPath}`);
